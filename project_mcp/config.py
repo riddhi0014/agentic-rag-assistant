@@ -19,6 +19,16 @@ def get_notion_token() -> str:
     return _require("NOTION_TOKEN")
 
 
+def get_github_token() -> str:
+    """Return the read-only GitHub token."""
+    return _require("GITHUB_TOKEN")
+
+
+def get_github_repo() -> str:
+    """Return the project's repository, written as owner/name."""
+    return _require("GITHUB_REPO")
+
+
 def get_gemini_api_key() -> str:
     """Return the key for the Gemini AI model."""
     return _require("GEMINI_API_KEY")
