@@ -1,19 +1,17 @@
-"""Test the MCP server: list its tools, then call read_notion_page."""
+"""Test the MCP server: search Notion, then read the first match.
+
+Usage: python test_mcp.py Meeting
+"""
 
 import asyncio
-import os
 import sys
 
-from dotenv import load_dotenv
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 
 async def main() -> None:
-    load_dotenv()
-    page_id = os.getenv("NOTION_PAGE_ID")
-    if not page_id:
-        sys.exit("NOTION_PAGE_ID is missing from your .env file.")
+    query = sys.argv[1] if len(sys.argv) > 1 else ""
 
     # Start our server as a separate process, using this same Python.
     server = StdioServerParameters(
@@ -27,8 +25,25 @@ async def main() -> None:
             tools = await session.list_tools()
             print("Tools found:", [tool.name for tool in tools.tools])
 
-            result = await session.call_tool("read_notion_page", {"page_id": page_id})
-            print("Failed:" if result.is_error else "Result:")
+            search = await session.call_tool("search_notion", {"query": query})
+            if search.is_error:
+                print(search.content[0].text)
+                return
+
+            pages = search.structured_content["result"]
+            if not pages:
+                print(f"No page titles match '{query}'.")
+                return
+
+            print("\nMatching pages:")
+            for page in pages:
+                print(f"  {page['title']}  ({page['page_id']})")
+
+            first = pages[0]
+            print(f"\nReading: {first['title']}\n")
+            result = await session.call_tool(
+                "read_notion_page", {"page_id": first["page_id"]}
+            )
             for block in result.content:
                 print(block.text)
 
