@@ -1,0 +1,11 @@
+"""Entry point of the MCP server."""
+
+from mcp.server import MCPServer
+
+from project_mcp.notion import tools as notion_tools
+
+server = MCPServer("project-assistant")
+notion_tools.register(server)
+
+if __name__ == "__main__":
+    server.run()  # uses stdio by default
