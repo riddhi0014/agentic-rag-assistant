@@ -16,7 +16,21 @@ def get_notion_token() -> str:
 
     Today it comes from .env. Later, this can look up the signed-in user's token.
     """
-    token = os.getenv("NOTION_TOKEN")
-    if not token:
-        raise ConfigError("NOTION_TOKEN is missing from your .env file.")
-    return token
+    return _require("NOTION_TOKEN")
+
+
+def get_gemini_api_key() -> str:
+    """Return the key for the Gemini AI model."""
+    return _require("GEMINI_API_KEY")
+
+
+def get_gemini_model() -> str:
+    """Return the model name. It can be changed in .env without editing code."""
+    return os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
+
+
+def _require(name: str) -> str:
+    value = os.getenv(name)
+    if not value:
+        raise ConfigError(f"{name} is missing from your .env file.")
+    return value
