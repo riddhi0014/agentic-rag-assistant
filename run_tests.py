@@ -49,7 +49,7 @@ async def main(wanted: list[int]) -> None:
     model_name = get_gemini_model()
     # Give up on a slow or refused request and show why, instead of waiting quietly.
     model = ChatGoogleGenerativeAI(
-        model=model_name, api_key=get_gemini_api_key(), timeout=60, max_retries=1
+        model=model_name, api_key=get_gemini_api_key(), timeout=180, max_retries=2
     )
 
     with RESULTS.open("a") as report:
