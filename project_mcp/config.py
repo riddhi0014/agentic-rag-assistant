@@ -29,6 +29,28 @@ def get_github_repo() -> str:
     return _require("GITHUB_REPO")
 
 
+def get_jira_site() -> str:
+    """Return the Jira site address, such as https://name.atlassian.net."""
+    address = _require("JIRA_SITE").strip()
+    # Keep only the start of the address, in case a full page link was pasted.
+    return "https://" + address.removeprefix("https://").split("/")[0]
+
+
+def get_jira_email() -> str:
+    """Return the email of the Atlassian account that owns the token."""
+    return _require("JIRA_EMAIL")
+
+
+def get_jira_token() -> str:
+    """Return the read-only Jira token."""
+    return _require("JIRA_API_TOKEN")
+
+
+def get_jira_project() -> str:
+    """Return the key of the project's Jira project, such as ABC."""
+    return _require("JIRA_PROJECT_KEY").strip().upper()
+
+
 def get_gemini_api_key() -> str:
     """Return the key for the Gemini AI model."""
     return _require("GEMINI_API_KEY")
