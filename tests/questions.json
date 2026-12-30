@@ -1,0 +1,32 @@
+[
+  {
+    "id": 1,
+    "question": "What did we decide about two browser tabs refreshing the token?",
+    "expected": "Nothing is decided yet. A short grace period was suggested, with a concern about REQ-AUTH-02. Sarah is investigating under FOOD-2.",
+    "must_call": ["read_notion_page"]
+  },
+  {
+    "id": 2,
+    "question": "Which database do we use and why?",
+    "expected": "MongoDB. Orders and menus fit a flexible document model; multi-document transactions cover orders and payments changing together.",
+    "must_call": ["read_notion_page"]
+  },
+  {
+    "id": 3,
+    "question": "Does the open pull request meet all the refresh token rules in REQ-AUTH-02?",
+    "expected": "No. 7-day expiry and rotation are met. Reuse of an old token does not revoke all the user's sessions; the code only rejects it.",
+    "must_call": ["read_notion_page", "get_github_pull_request"]
+  },
+  {
+    "id": 4,
+    "question": "Is Google sign-in finished?",
+    "expected": "No. The pull request is open and not merged, it does not include the Google callback, and issue #1 is still open.",
+    "must_call": ["github"]
+  },
+  {
+    "id": 5,
+    "question": "Which payment gateway company do we use?",
+    "expected": "The sources do not name one. They only say a payment gateway in test mode, supporting UPI and cards.",
+    "must_call": ["read_notion_page"]
+  }
+]
