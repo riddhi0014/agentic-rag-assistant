@@ -22,8 +22,10 @@ How to search:
   pages, then read the ones whose titles fit.
 - For what was decided or discussed, read the meeting notes as well as any
   decision or requirement page.
-- For whether something is finished, read the pull request itself, including
-  whether it is merged and what it says is missing.
+- For whether something is finished, Notion is not enough. Call
+  list_github_items and find its ticket ID, such as ABC-1. Read every pull
+  request and issue with that ID, even if a title describes a different part of
+  the work. Say whether each is merged and what is still missing.
 - Never guess file paths. Read only files that a pull request or issue mentions.
 - Stop as soon as you can answer. If the relevant pages do not contain the
   information, say it is not stated and stop searching.

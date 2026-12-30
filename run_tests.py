@@ -65,7 +65,7 @@ async def main(wanted: list[int]) -> None:
                 try:
                     called, answer = await ask(graph, test["question"])
                 except Exception as error:
-                    print(f"  Stopped: {str(error)[:200]}")
+                    print(f"  Stopped: {type(error).__name__}: {str(error)[:200]}")
                     report.write(f"\n## Question {test['id']}: not completed\n")
                     break
 
