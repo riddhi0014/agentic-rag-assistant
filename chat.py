@@ -6,6 +6,7 @@ Usage: python chat.py          (continue the chat named "main")
 
 import asyncio
 import sys
+from datetime import datetime
 
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
@@ -46,16 +47,25 @@ async def repair(graph, config: dict) -> None:
 
 async def answer(graph, question: str, config: dict) -> None:
     """Run one question, printing the tools used and the reply."""
+    asked_at = datetime.now().astimezone().strftime("%d %b %Y, %H:%M")
+    message = HumanMessage(question, additional_kwargs={"asked_at": asked_at})
+    checked = False  # did any tool return data for this question?
     async for update in graph.astream(
-        {"messages": [("user", question)]}, config, stream_mode="updates"
+        {"messages": [message]}, config, stream_mode="updates"
     ):
         for node, output in update.items():
+            if node == "tools":
+                checked = checked or any(
+                    result.status != "error" for result in output["messages"]
+                )
             message = output["messages"][-1]
             if node == "agent" and message.tool_calls:
                 for call in message.tool_calls:
                     print(f"  -> {call['name']} {call['args']}", flush=True)
             elif node == "agent":
                 print(f"\n{message.text}")
+                if not checked:
+                    print("\n(No live sources checked for this answer.)")
 
 
 async def main(chat: str) -> None:
