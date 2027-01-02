@@ -1,13 +1,20 @@
-"""Saves, lists and deletes long-term memories. Knows nothing about the agent."""
+"""Saves, searches and deletes long-term memories. Knows nothing about the agent."""
 
 from contextlib import asynccontextmanager
 
 import psycopg
 from psycopg.rows import dict_row
 
+from memory import embeddings
 from project_mcp.config import get_memory_db_password
 
-# The embedding column stays empty until search is added.
+# Ranking: mostly meaning, plus a little for importance and recency.
+SIMILARITY_WEIGHT = 0.80
+IMPORTANCE_WEIGHT = 0.15
+RECENCY_WEIGHT = 0.05
+MIN_SIMILARITY = 0.57  # weaker matches are dropped; set from real test scores
+MAX_RESULTS = 5
+
 SCHEMA = """
 CREATE EXTENSION IF NOT EXISTS vector;
 
@@ -74,21 +81,23 @@ async def add(
     source_chat: str | None = None,
 ) -> int | None:
     """Save one memory. Return its ID, or None if it is already saved."""
+    vector = str(await embeddings.embed_memory(content.strip()))
     async with _database() as db:
         row = await (await db.execute(
             """INSERT INTO memories (user_id, project, type, category, content,
-                                     entity, importance, source_chat)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                                     entity, importance, source_chat, embedding)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::vector)
                ON CONFLICT DO NOTHING
                RETURNING id""",
             (user_id, project, type, category, content.strip(), entity,
-             importance, source_chat),
+             importance, source_chat, vector),
         )).fetchone()
     return row["id"] if row else None
 
 
 async def supersede(user_id: str, project: str, old_id: int, content: str) -> int | None:
     """Replace an active memory with a newer one, keeping the old one as history."""
+    vector = str(await embeddings.embed_memory(content.strip()))
     async with _database() as db:
         old = await (await db.execute(
             """UPDATE memories SET status = 'superseded', updated_at = now()
@@ -100,12 +109,12 @@ async def supersede(user_id: str, project: str, old_id: int, content: str) -> in
             return None
         new = await (await db.execute(
             """INSERT INTO memories (user_id, project, type, category, content,
-                                     entity, importance, source_chat)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                                     entity, importance, source_chat, embedding)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::vector)
                ON CONFLICT DO NOTHING
                RETURNING id""",
             (user_id, project, old["type"], old["category"], content.strip(),
-             old["entity"], old["importance"], old["source_chat"]),
+             old["entity"], old["importance"], old["source_chat"], vector),
         )).fetchone()
         if not new:  # the new text already exists: link to that one instead
             new = await (await db.execute(
@@ -119,6 +128,50 @@ async def supersede(user_id: str, project: str, old_id: int, content: str) -> in
                 (new["id"], old_id),
             )
     return new["id"] if new else None
+
+
+async def search(
+    user_id: str,
+    project: str,
+    query: str,
+    type: str | None = None,
+    entity: str | None = None,
+    min_similarity: float = MIN_SIMILARITY,
+) -> list[dict]:
+    """Hybrid search: filter by metadata, compare meaning, rank, keep the best."""
+    vector = str(await embeddings.embed_query(query))
+    async with _database() as db:
+        return await (await db.execute(
+            """WITH candidates AS (          -- 1. metadata filter
+                   SELECT id, type, category, entity, content, importance,
+                          created_at,
+                          1 - (embedding <=> %(vector)s::vector) AS similarity
+                   FROM memories             -- 2. similarity of meaning
+                   WHERE user_id = %(user)s AND project = %(project)s
+                     AND status = 'active' AND embedding IS NOT NULL
+                     AND category <> 'preference'  -- always given to the agent anyway
+                     AND (%(type)s::text IS NULL OR type = %(type)s)
+                     AND (%(entity)s::text IS NULL OR lower(entity) = lower(%(entity)s))
+               )
+               SELECT *,                     -- 3. ranking
+                      %(w_sim)s * similarity
+                      + %(w_imp)s * (importance / 3.0)
+                      + %(w_rec)s * CASE
+                          WHEN type = 'semantic' THEN 1.0   -- facts do not age
+                          ELSE 1.0 / (1 + extract(epoch FROM now() - created_at)
+                                          / (30 * 86400))
+                        END AS score
+               FROM candidates
+               WHERE similarity >= %(minimum)s
+               ORDER BY score DESC
+               LIMIT %(limit)s               -- 4. selection""",
+            {
+                "vector": vector, "user": user_id, "project": project,
+                "type": type, "entity": entity, "minimum": min_similarity,
+                "limit": MAX_RESULTS, "w_sim": SIMILARITY_WEIGHT,
+                "w_imp": IMPORTANCE_WEIGHT, "w_rec": RECENCY_WEIGHT,
+            },
+        )).fetchall()
 
 
 async def list_active(user_id: str, project: str) -> list[dict]:

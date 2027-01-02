@@ -6,3 +6,4 @@ langchain-core>=1.9,<2
 langchain-google-genai>=4.6,<5
 langgraph-checkpoint-sqlite>=3,<4
 psycopg[binary]>=3.2,<4
+google-genai

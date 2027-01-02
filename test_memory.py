@@ -6,6 +6,7 @@ Uses a separate test user, so your real memories are not touched.
 import asyncio
 
 from memory import store
+from memory.embeddings import EmbeddingError
 from project_mcp.config import ConfigError
 
 USER, PROJECT = "test-user", "test-project"
@@ -42,5 +43,5 @@ async def main() -> None:
 if __name__ == "__main__":
     try:
         asyncio.run(main())
-    except (ConfigError, store.MemoryStoreError) as error:
+    except (ConfigError, EmbeddingError, store.MemoryStoreError) as error:
         raise SystemExit(str(error))
