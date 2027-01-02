@@ -51,6 +51,21 @@ def get_jira_project() -> str:
     return _require("JIRA_PROJECT_KEY").strip().upper()
 
 
+def get_memory_db_password() -> str:
+    """Return the password of the long-term memory database."""
+    return _require("MEMORY_DB_PASSWORD")
+
+
+def get_user_id() -> str:
+    """Return who is using the app. Later this will be the signed-in user."""
+    return os.getenv("USER_ID", "local-user")
+
+
+def get_project_id() -> str:
+    """Return the project that memories belong to."""
+    return os.getenv("PROJECT_ID", "foodly")
+
+
 def get_gemini_api_key() -> str:
     """Return the key for the Gemini AI model."""
     return _require("GEMINI_API_KEY")

@@ -1,0 +1,15 @@
+# PostgreSQL with pgvector, used only for long-term memory.
+services:
+  memory-db:
+    image: pgvector/pgvector:0.8.7-pg17
+    environment:
+      POSTGRES_DB: memory
+      POSTGRES_USER: assistant
+      POSTGRES_PASSWORD: ${MEMORY_DB_PASSWORD:?Add MEMORY_DB_PASSWORD to your .env file}
+    ports:
+      - "127.0.0.1:5433:5432" # reachable only from your own computer
+    volumes:
+      - memory-data:/var/lib/postgresql/data # keeps data between restarts
+
+volumes:
+  memory-data:

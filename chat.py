@@ -15,6 +15,7 @@ from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from agent.graph import build_graph
 from agent.mcp_client import connect
 from agent.tools import load_tools
+from memory import commands
 from project_mcp.config import ConfigError, get_gemini_api_key, get_gemini_model
 
 MAX_STEPS = 25
@@ -90,6 +91,9 @@ async def main(chat: str) -> None:
             if question.lower() in ("exit", "quit"):
                 break
             if not question:
+                continue
+            if question.startswith("/"):  # handled here, never sent to the model
+                print(f"\n{await commands.run(question)}")
                 continue
             try:
                 await repair(graph, config)
